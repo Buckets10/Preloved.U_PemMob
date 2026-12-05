@@ -32,6 +32,30 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Preloved.U memerlukan kamera untuk memotret barang yang dijual."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Preloved.U memakai lokasi untuk menentukan titik COD."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Preloved.U memerlukan akses galeri untuk memilih foto barang.",
+          "cameraPermission": "Preloved.U memerlukan kamera untuk memotret barang yang dijual."
+        }
       ]
     ],
     "experiments": {

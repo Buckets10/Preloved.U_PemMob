@@ -1,3 +1,5 @@
+import { useAuth } from "@/context/AuthContext";
+import TokenVault from "@/components/TokenVault";
 import { categories, formatPrice } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Category, Product } from "@/constants/types";
@@ -9,6 +11,8 @@ import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from "react
 
 export default function Index() {
   const router = useRouter();
+  const { user, signOut } = useAuth();
+  const displayName = (user?.user_metadata?.full_name as string | undefined) ?? user?.email;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +75,17 @@ export default function Index() {
       <Ionicons name="cart" size={40} color="#FCA311" />
       <Text style={styles.title}>Preloved.U</Text>
       <Text style={styles.subtitle}>Barang bekas mahasiswa, harga ramah kantong</Text>
+
+      <View style={styles.statBox}>
+        <Text style={styles.statLabel}>Masuk sebagai</Text>
+        <Text style={styles.statValue}>{displayName}</Text>
+        <Text style={styles.statLabel}>{user?.email}</Text>
+      </View>
+      <Pressable style={styles.outlineButton} onPress={signOut}>
+        <Text style={styles.buttonText}>Keluar</Text>
+      </Pressable>
+
+      <TokenVault />
 
       <View style={styles.statBox}>
         <Text style={styles.statValue}>{filtered.length} barang</Text>

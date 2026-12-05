@@ -1,11 +1,42 @@
-import { Stack } from "expo-router";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { Slot, useRouter, useSegments } from "expo-router";
+import { useEffect } from "react";
+import { ActivityIndicator, View } from "react-native";
+
+// Penjaga rute: memutuskan user boleh ke mana berdasarkan status login
+function NavigationGuard() {
+  const { user, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return; // Rule 1: jangan redirect selagi cek sesi
+
+    const inAuthGroup = segments[0] === "(auth)";
+
+    if (!user && !inAuthGroup) {
+      router.replace("/login"); // Rule 2: belum login -> ke login
+    } else if (user && inAuthGroup) {
+      router.replace("/"); // Rule 3: sudah login -> ke beranda
+    }
+  }, [user, isLoading, segments, router]);
+
+  // Spinner selama sesi dibaca, supaya layar login tidak berkedip
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#F4F6FA" }}>
+        <ActivityIndicator size="large" color="#FCA311" />
+      </View>
+    );
+  }
+
+  return <Slot />;
+}
 
 export default function RootLayout() {
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: "Preloved.U" }} />
-      <Stack.Screen name="detail" options={{ title: "Detail Barang" }} />
-      <Stack.Screen name="sell" options={{ title: "Jual Barang" }} />
-    </Stack>
+    <AuthProvider>
+      <NavigationGuard />
+    </AuthProvider>
   );
 }

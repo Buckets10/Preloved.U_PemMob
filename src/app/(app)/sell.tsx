@@ -1,0 +1,193 @@
+/*
+=====================================================
+TABLE OF CONTENTS
+1.1 IMPORTS SECTION
+1.2 EXPORT DEFAULT FUNCTION
+    2.1 STATE SECTION
+    2.2 FUNCTION SECTION
+        - takePhotoFromCamera()   -> expo-camera (layar kamera)
+        - pickFromGallery()       -> expo-image-picker
+        - getCodLocation()        -> expo-location
+        - handleSubmit()          -> expo-haptics
+    2.3 MAIN RENDER SECTION
+=====================================================
+*/
+
+// 1.1 IMPORTS SECTION
+import { styles } from "@/constants/styles";
+import { takePendingPhoto } from "@/lib/photoStore";
+import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+// 1.2 EXPORT DEFAULT FUNCTION
+export default function Sell() {
+  const router = useRouter();
+
+  // 2.1 STATE SECTION
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [placeName, setPlaceName] = useState<string | null>(null);
+  const [locLoading, setLocLoading] = useState(false);
+
+  // Saat layar ini aktif lagi (misalnya setelah dari layar kamera),
+  // ambil foto yang disimpan layar kamera.
+  useFocusEffect(
+    useCallback(() => {
+      const uri = takePendingPhoto();
+      if (uri) setPhotoUri(uri);
+    }, [])
+  );
+
+  // 2.2 FUNCTION SECTION
+
+  // (a) Kamera: pindah ke layar kamera (izin kamera diurus di sana)
+  function takePhotoFromCamera() {
+    router.push("/camera");
+  }
+
+  // (b) Galeri: expo-image-picker
+  async function pickFromGallery() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Izin galeri ditolak", "Izinkan akses galeri lewat Pengaturan untuk memilih foto.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.7,
+    });
+
+    // Sama seperti document picker: periksa dulu apakah user membatalkan
+    if (!result.canceled) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  }
+
+  // (c) Lokasi: expo-location untuk titik COD
+  async function getCodLocation() {
+    setLocLoading(true);
+    try {
+      // 1. Minta izin
+      const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+
+      // 2. Periksa status izin
+      if (status !== "granted") {
+        if (canAskAgain) {
+          Alert.alert("Izin lokasi ditolak", "Izin lokasi dibutuhkan untuk menentukan titik COD.");
+        } else {
+          Alert.alert("Izin lokasi diblokir", "Aktifkan izin lokasi lewat Pengaturan.", [
+            { text: "Buka Pengaturan", onPress: () => Linking.openSettings() },
+            { text: "Tutup", style: "cancel" },
+          ]);
+        }
+        return;
+      }
+
+      // 3. Ambil posisi perangkat lalu simpan ke state
+      const current = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setLocation(current);
+
+      // 4. Ubah koordinat jadi nama tempat (boleh gagal, tidak fatal)
+      try {
+        const [place] = await Location.reverseGeocodeAsync(current.coords);
+        const parts = [place?.name, place?.district, place?.city].filter(Boolean);
+        setPlaceName(parts.length > 0 ? parts.join(", ") : null);
+      } catch {
+        setPlaceName(null);
+      }
+    } catch {
+      Alert.alert("Gagal", "Lokasi tidak dapat diambil. Pastikan GPS aktif.");
+    } finally {
+      setLocLoading(false);
+    }
+  }
+
+  // (d) Kirim form + getaran sebagai umpan balik (expo-haptics)
+  async function handleSubmit() {
+    if (!title.trim() || !price.trim()) {
+      Alert.alert("Lengkapi data", "Nama barang dan harga wajib diisi.");
+      return;
+    }
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    const codInfo = location
+      ? `\nTitik COD: ${placeName ?? `${location.coords.latitude.toFixed(5)}, ${location.coords.longitude.toFixed(5)}`}`
+      : "";
+    Alert.alert("Berhasil", `${title} berhasil diposting!${photoUri ? "\nFoto: terlampir" : ""}${codInfo}`, [
+      { text: "OK", onPress: () => router.push("/") },
+    ]);
+  }
+
+  // 2.3 MAIN RENDER SECTION
+  return (
+    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+      <Text style={styles.sectionTitle}>Nama barang</Text>
+      <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Contoh: Kalkulus Jilid 2" />
+
+      <Text style={styles.sectionTitle}>Harga (Rp)</Text>
+      <TextInput style={styles.input} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="50000" />
+
+      {/* FOTO BARANG */}
+      <Text style={styles.sectionTitle}>Foto barang</Text>
+      {photoUri && (
+        <Image
+          source={{ uri: photoUri }}
+          style={{ width: "100%", height: 200, borderRadius: 10, marginBottom: 8 }}
+          resizeMode="cover"
+        />
+      )}
+      <Pressable style={styles.outlineButton} onPress={takePhotoFromCamera}>
+        <Text style={styles.buttonText}>Ambil foto (kamera)</Text>
+      </Pressable>
+      <Pressable style={styles.outlineButton} onPress={pickFromGallery}>
+        <Text style={styles.buttonText}>Pilih dari galeri</Text>
+      </Pressable>
+
+      {/* TITIK COD */}
+      <Text style={styles.sectionTitle}>Titik COD</Text>
+      <Pressable style={[styles.outlineButton, locLoading && { opacity: 0.6 }]} onPress={getCodLocation} disabled={locLoading}>
+        {locLoading ? (
+          <ActivityIndicator color="#14213D" />
+        ) : (
+          <Text style={styles.buttonText}>Gunakan lokasi saya</Text>
+        )}
+      </Pressable>
+      {location && (
+        <View style={styles.statBox}>
+          {placeName && <Text style={styles.statValue}>{placeName}</Text>}
+          <Text style={styles.statLabel}>Latitude: {location.coords.latitude}</Text>
+          <Text style={styles.statLabel}>Longitude: {location.coords.longitude}</Text>
+          <Text style={styles.statLabel}>Akurasi: {location.coords.accuracy?.toFixed(1) ?? "-"} meter</Text>
+        </View>
+      )}
+
+      <Pressable style={styles.button} onPress={handleSubmit}>
+        <Text style={styles.buttonText}>Posting</Text>
+      </Pressable>
+      <Pressable style={styles.outlineButton} onPress={() => router.back()}>
+        <Text style={styles.buttonText}>Batal</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
