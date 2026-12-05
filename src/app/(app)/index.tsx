@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import TokenVault from "@/components/TokenVault";
 import { categories, formatPrice } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Category, Product } from "@/constants/types";
@@ -83,6 +84,8 @@ export default function Index() {
       <Pressable style={styles.outlineButton} onPress={signOut}>
         <Text style={styles.buttonText}>Keluar</Text>
       </Pressable>
+
+      <TokenVault />
 
       <View style={styles.statBox}>
         <Text style={styles.statValue}>{filtered.length} barang</Text>

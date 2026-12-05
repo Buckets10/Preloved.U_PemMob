@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupportedStorage } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { AppState, Platform } from "react-native";
 
@@ -10,7 +10,8 @@ import { AppState, Platform } from "react-native";
 const isWeb = Platform.OS === "web";
 const hasLocalStorage = () => typeof window !== "undefined" && !!window.localStorage;
 
-const ExpoSecureStoreAdapter = {
+// Bentuknya harus sesuai antarmuka storage Supabase: getItem, setItem, removeItem
+const ExpoSecureStoreAdapter: SupportedStorage = {
   getItem: async (key: string): Promise<string | null> => {
     if (isWeb) return hasLocalStorage() ? window.localStorage.getItem(key) : null;
     return SecureStore.getItemAsync(key);

@@ -7,6 +7,7 @@ export default function AppLayout() {
       <Stack.Screen name="index" options={{ title: "Preloved.U" }} />
       <Stack.Screen name="detail" options={{ title: "Detail Barang" }} />
       <Stack.Screen name="sell" options={{ title: "Jual Barang" }} />
+      <Stack.Screen name="camera" options={{ title: "Foto Barang" }} />
     </Stack>
   );
 }

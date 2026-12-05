@@ -1,6 +1,7 @@
 import { formatPrice } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Product } from "@/constants/types";
+import * as Haptics from "expo-haptics";
 import { fetchProductById } from "@/services/productService";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -69,7 +70,10 @@ export default function Detail() {
       <Text style={styles.sectionTitle}>
         {isFavorite ? "❤️ Favorit" : "🤍 Bukan favorit"}
       </Text>
-      <Pressable style={styles.button} onPress={() => setIsFavorite(!isFavorite)}>
+      <Pressable style={styles.button} onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setIsFavorite(!isFavorite);
+        }}>
         <Text style={styles.buttonText}>Toggle Favorit</Text>
       </Pressable>
 
