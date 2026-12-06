@@ -1,21 +1,10 @@
-/*
-=====================================================
-TABLE OF CONTENTS
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION
-    2.1 STATE SECTION
-    2.2 FUNCTION SECTION
-        - takePhotoFromCamera()   -> expo-camera (layar kamera)
-        - pickFromGallery()       -> expo-image-picker
-        - getCodLocation()        -> expo-location
-        - handleSubmit()          -> expo-haptics
-    2.3 MAIN RENDER SECTION
-=====================================================
-*/
 
-// 1.1 IMPORTS SECTION
+import { categories } from "@/constants/data";
 import { styles } from "@/constants/styles";
+import { Category } from "@/constants/types";
+import { useAuth } from "@/context/AuthContext";
 import { takePendingPhoto } from "@/lib/photoStore";
+import { createProduct } from "@/services/productService";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
@@ -33,20 +22,23 @@ import {
   View,
 } from "react-native";
 
-// 1.2 EXPORT DEFAULT FUNCTION
+
 export default function Sell() {
   const router = useRouter();
+  const { user } = useAuth();
 
-  // 2.1 STATE SECTION
+  
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
+  const [category, setCategory] = useState<Category>(categories[0]);
+  const [condition, setCondition] = useState("Baik");
+  const [saving, setSaving] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [placeName, setPlaceName] = useState<string | null>(null);
   const [locLoading, setLocLoading] = useState(false);
 
-  // Saat layar ini aktif lagi (misalnya setelah dari layar kamera),
-  // ambil foto yang disimpan layar kamera.
+  
   useFocusEffect(
     useCallback(() => {
       const uri = takePendingPhoto();
@@ -54,7 +46,7 @@ export default function Sell() {
     }, [])
   );
 
-  // 2.2 FUNCTION SECTION
+  
 
   // (a) Kamera: pindah ke layar kamera (izin kamera diurus di sana)
   function takePhotoFromCamera() {
@@ -123,20 +115,44 @@ export default function Sell() {
     }
   }
 
-  // (d) Kirim form + getaran sebagai umpan balik (expo-haptics)
+  // (d) Simpan ke Supabase + getaran sebagai umpan balik (expo-haptics)
   async function handleSubmit() {
-    if (!title.trim() || !price.trim()) {
-      Alert.alert("Lengkapi data", "Nama barang dan harga wajib diisi.");
+    if (saving) return; // cegah klik ganda
+
+    const priceNumber = Number(price.replace(/\D/g, ""));
+    if (!title.trim() || !priceNumber) {
+      Alert.alert("Lengkapi data", "Nama barang dan harga (angka) wajib diisi.");
       return;
     }
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!user) {
+      Alert.alert("Belum login", "Silakan login terlebih dahulu.");
+      return;
+    }
 
-    const codInfo = location
-      ? `\nTitik COD: ${placeName ?? `${location.coords.latitude.toFixed(5)}, ${location.coords.longitude.toFixed(5)}`}`
-      : "";
-    Alert.alert("Berhasil", `${title} berhasil diposting!${photoUri ? "\nFoto: terlampir" : ""}${codInfo}`, [
-      { text: "OK", onPress: () => router.push("/") },
-    ]);
+    setSaving(true);
+    try {
+      await createProduct({
+        userId: user.id,
+        sellerName: (user.user_metadata?.full_name as string | undefined) ?? user.email ?? "Mahasiswa UMM",
+        title: title.trim(),
+        price: priceNumber,
+        category,
+        condition,
+        photoUri,
+        codName: placeName,
+        codLat: location?.coords.latitude ?? null,
+        codLng: location?.coords.longitude ?? null,
+      });
+
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Berhasil", `${title} berhasil diposting!`, [
+        { text: "OK", onPress: () => router.push("/") },
+      ]);
+    } catch (e) {
+      Alert.alert("Gagal menyimpan", e instanceof Error ? e.message : "Terjadi kesalahan.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   // 2.3 MAIN RENDER SECTION
@@ -147,6 +163,25 @@ export default function Sell() {
 
       <Text style={styles.sectionTitle}>Harga (Rp)</Text>
       <TextInput style={styles.input} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="50000" />
+
+      {/* KATEGORI DAN KONDISI */}
+      <Text style={styles.sectionTitle}>Kategori</Text>
+      <View style={styles.chipRow}>
+        {categories.map((c) => (
+          <Pressable key={c} style={[styles.chip, category === c && styles.chipActive]} onPress={() => setCategory(c)}>
+            <Text style={[styles.chipText, category === c && styles.chipTextActive]}>{c}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.sectionTitle}>Kondisi</Text>
+      <View style={styles.chipRow}>
+        {["Seperti baru", "Baik", "Layak pakai"].map((c) => (
+          <Pressable key={c} style={[styles.chip, condition === c && styles.chipActive]} onPress={() => setCondition(c)}>
+            <Text style={[styles.chipText, condition === c && styles.chipTextActive]}>{c}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       {/* FOTO BARANG */}
       <Text style={styles.sectionTitle}>Foto barang</Text>
@@ -182,8 +217,8 @@ export default function Sell() {
         </View>
       )}
 
-      <Pressable style={styles.button} onPress={handleSubmit}>
-        <Text style={styles.buttonText}>Posting</Text>
+      <Pressable style={[styles.button, saving && { opacity: 0.6 }]} onPress={handleSubmit} disabled={saving}>
+        {saving ? <ActivityIndicator color="#14213D" /> : <Text style={styles.buttonText}>Posting</Text>}
       </Pressable>
       <Pressable style={styles.outlineButton} onPress={() => router.back()}>
         <Text style={styles.buttonText}>Batal</Text>

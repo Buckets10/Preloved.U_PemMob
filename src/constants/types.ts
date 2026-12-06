@@ -8,13 +8,34 @@ export interface Product {
   category: Category;
   condition: string;
   faculty?: string;
+  
+  photoUrl?: string;
+  codName?: string;
+  codLat?: number;
+  codLng?: number;
 }
 
-// Bentuk data mentah dari DummyJSON (https://dummyjson.com/products)
+
+export interface DbProduct {
+  id: string;
+  user_id: string;
+  seller_name: string | null;
+  title: string;
+  price: number;
+  category: string;
+  condition: string;
+  photo_url: string | null;
+  cod_name: string | null;
+  cod_lat: number | null;
+  cod_lng: number | null;
+  created_at: string;
+}
+
+
 export interface ApiProduct {
   id: number;
   title: string;
-  price: number; // dalam USD
+  price: number; 
   category: string;
   brand?: string;
   rating: number;

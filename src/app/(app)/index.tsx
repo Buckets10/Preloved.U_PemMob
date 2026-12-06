@@ -1,13 +1,13 @@
-import { useAuth } from "@/context/AuthContext";
 import TokenVault from "@/components/TokenVault";
 import { categories, formatPrice } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Category, Product } from "@/constants/types";
+import { useAuth } from "@/context/AuthContext";
 import { fetchProducts } from "@/services/productService";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, Text, View } from "react-native";
 
 export default function Index() {
   const router = useRouter();
@@ -21,12 +21,17 @@ export default function Index() {
   const [filtered, setFiltered] = useState<Product[]>([]);
 
   // Ambil data dari API saat halaman pertama kali dibuka
-  useEffect(() => {
-    fetchProducts()
-      .then((data) => setProducts(data))
-      .catch((err) => setError(String(err)))
-      .finally(() => setLoading(false));
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchProducts()
+        .then((data) => {
+          setProducts(data);
+          setError(null);
+        })
+        .catch((err) => setError(String(err)))
+        .finally(() => setLoading(false));
+    }, [])
+  );
 
   // Filter ulang kalau kategori atau data berubah
   useEffect(() => {
@@ -47,7 +52,14 @@ export default function Index() {
   }
 
   const renderProductCard = (item: Product) => (
-    <View style={styles.card}>
+        <View style={styles.card}>
+      {item.photoUrl && (
+        <Image
+          source={{ uri: item.photoUrl }}
+          style={{ width: "100%", height: 160, borderRadius: 10, marginBottom: 8 }}
+          resizeMode="cover"
+        />
+      )}
       <Text style={styles.cardTitle}>{item.title}</Text>
       <Text style={styles.cardPrice}>{formatPrice(item.price)}</Text>
       <Text style={styles.cardInfo}>
