@@ -54,13 +54,13 @@ export default function TokenVault() {
     }
   };
 
-  return (
+    return (
     <View style={styles.statBox}>
       <Text style={styles.statValue}>Token Vault</Text>
       <Text style={styles.statLabel}>{message}</Text>
 
       <Text style={[styles.statLabel, { marginTop: 8 }]}>JWT Access Token tersimpan:</Text>
-      <Text selectable style={{ fontSize: 11, color: "#14213D", marginVertical: 6 }}>
+      <Text selectable style={{ fontSize: 10, color: "white", marginVertical: 6 }}>
         {storedToken ?? "(kosong)"}
       </Text>
 
@@ -68,10 +68,10 @@ export default function TokenVault() {
         <Text style={styles.buttonText}>Simpan Token</Text>
       </Pressable>
       <Pressable style={styles.outlineButton} onPress={handleLoad}>
-        <Text style={styles.buttonText}>Ambil Token</Text>
+        <Text style={[styles.buttonText, { color: "white" }]}>Ambil Token</Text>
       </Pressable>
       <Pressable style={styles.outlineButton} onPress={handleDelete}>
-        <Text style={styles.buttonText}>Hapus Token</Text>
+        <Text style={[styles.buttonText, { color: "white" }]}>Hapus Token</Text>
       </Pressable>
     </View>
   );
