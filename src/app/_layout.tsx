@@ -1,7 +1,13 @@
+import NotificationListeners from "@/components/NotificationListeners";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { setupAndroidChannel, setupNotificationHandler } from "@/lib/notificationService";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
+
+// Modul 6: handler foreground harus diset di level atas, di luar komponen
+setupNotificationHandler();
+setupAndroidChannel().catch(() => {});
 
 // Penjaga rute: memutuskan user boleh ke mana berdasarkan status login
 function NavigationGuard() {
@@ -37,6 +43,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <NavigationGuard />
+      <NotificationListeners />
     </AuthProvider>
   );
 }

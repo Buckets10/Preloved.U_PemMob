@@ -3,6 +3,7 @@ import { categories } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Category } from "@/constants/types";
 import { useAuth } from "@/context/AuthContext";
+import { notifyProductPosted } from "@/lib/notificationService";
 import { takePendingPhoto } from "@/lib/photoStore";
 import { createProduct } from "@/services/productService";
 import * as Haptics from "expo-haptics";
@@ -131,7 +132,7 @@ export default function Sell() {
 
     setSaving(true);
     try {
-      await createProduct({
+      const created = await createProduct({
         userId: user.id,
         sellerName: (user.user_metadata?.full_name as string | undefined) ?? user.email ?? "Mahasiswa UMM",
         title: title.trim(),
@@ -145,6 +146,9 @@ export default function Sell() {
       });
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            const notifError = await notifyProductPosted(created.id, title.trim());
+      if (notifError) Alert.alert("Notifikasi tidak muncul", notifError);
+      await notifyProductPosted(created.id, title.trim()); // Modul 6: notifikasi lokal
       Alert.alert("Berhasil", `${title} berhasil diposting!`, [
         { text: "OK", onPress: () => router.push("/") },
       ]);

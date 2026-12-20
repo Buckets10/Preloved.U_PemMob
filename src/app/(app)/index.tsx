@@ -82,7 +82,7 @@ export default function Index() {
     </View>
   );
 
-  const header = (
+    const header = (
     <View>
       <Ionicons name="cart" size={40} color="#FCA311" />
       <Text style={styles.title}>Preloved.U</Text>
@@ -98,6 +98,13 @@ export default function Index() {
       </Pressable>
 
       <TokenVault />
+
+      <Pressable style={styles.outlineButton} onPress={() => router.push("/local")}>
+        <Text style={styles.buttonText}>🔔 Notifikasi lokal & terjadwal</Text>
+      </Pressable>
+      <Pressable style={styles.outlineButton} onPress={() => router.push("/push")}>
+        <Text style={styles.buttonText}>📡 Push token & remote push</Text>
+      </Pressable>
 
       <View style={styles.statBox}>
         <Text style={styles.statValue}>{filtered.length} barang</Text>
@@ -154,3 +161,5 @@ export default function Index() {
     />
   );
 }
+
+
