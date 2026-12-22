@@ -56,4 +56,7 @@ Join our community of developers creating universal apps.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
 
 ## Dokumentasi modul
-- Catatan pengerjaan modul 4 & 5: `docs/modul-catatan.md`
+
+- Catatan pengerjaan modul 4–7: `docs/modul-catatan.md`
+- Cara menjalankan & troubleshooting: `docs/run-notes.md`
+- Peta struktur aplikasi: `docs/struktur-aplikasi.md`
