@@ -3,6 +3,7 @@ import { categories, formatPrice } from "@/constants/data";
 import { styles } from "@/constants/styles";
 import { Category, Product } from "@/constants/types";
 import { useAuth } from "@/context/AuthContext";
+import { useFavorites } from "@/context/FavoritesContext";
 import { fetchProducts } from "@/services/productService";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -14,12 +15,13 @@ type SortOption = "terbaru" | "termurah" | "termahal";
 export default function Index() {
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const displayName = (user?.user_metadata?.full_name as string | undefined) ?? user?.email;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<Category | "Semua">("Semua");
+  const [selectedCategory, setSelectedCategory] = useState<Category | "Semua" | "Favorit">("Semua");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("terbaru");
   const [filtered, setFiltered] = useState<Product[]>([]);
@@ -37,12 +39,16 @@ export default function Index() {
     }, [])
   );
 
-  // Filter ulang kalau kategori, pencarian, atau urutan berubah
+  // Filter ulang kalau kategori, pencarian, favorit, atau urutan berubah
   useEffect(() => {
     const kata = searchQuery.trim().toLowerCase();
     let hasil = selectedCategory === "Semua"
       ? products
       : products.filter((p) => p.category === selectedCategory);
+
+    if (selectedCategory === "Favorit") {
+      hasil = products.filter((p) => isFavorite(p.id));
+    }
 
     if (kata !== "") {
       hasil = hasil.filter(
@@ -60,7 +66,7 @@ export default function Index() {
     }
 
     setFiltered(hasil);
-  }, [selectedCategory, searchQuery, sortBy, products]);
+  }, [selectedCategory, searchQuery, sortBy, products, isFavorite]);
 
   const handleBuy = (item: Product) => {
     Alert.alert("Tertarik?", `${item.title} dijual oleh ${item.seller}`);
@@ -73,6 +79,17 @@ export default function Index() {
 
   const renderProductCard = (item: Product) => (
         <View style={styles.card}>
+      <Pressable
+        style={{ position: "absolute", top: 10, right: 10, padding: 6 }}
+        onPress={() => toggleFavorite(item.id)}
+        hitSlop={8}
+      >
+        <Ionicons
+          name={isFavorite(item.id) ? "heart" : "heart-outline"}
+          size={24}
+          color={isFavorite(item.id) ? "#E11D48" : "#9CA3AF"}
+        />
+      </Pressable>
       {item.photoUrl && (
         <Image
           source={{ uri: item.photoUrl }}
@@ -137,14 +154,14 @@ export default function Index() {
 
       <Text style={styles.sectionTitle}>Kategori</Text>
       <View style={styles.chipRow}>
-        {(["Semua", ...categories] as const).map((cat) => (
+        {(["Semua", "Favorit", ...categories] as const).map((cat) => (
           <Pressable
             key={cat}
             style={[styles.chip, selectedCategory === cat && styles.chipActive]}
-            onPress={() => setSelectedCategory(cat as Category | "Semua")}
+            onPress={() => setSelectedCategory(cat as Category | "Semua" | "Favorit")}
           >
             <Text style={[styles.chipText, selectedCategory === cat && styles.chipTextActive]}>
-              {cat}
+              {cat === "Favorit" ? "♥ Favorit" : cat}
             </Text>
           </Pressable>
         ))}

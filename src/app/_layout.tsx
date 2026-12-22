@@ -1,5 +1,6 @@
 import NotificationListeners from "@/components/NotificationListeners";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 import { setupAndroidChannel, setupNotificationHandler } from "@/lib/notificationService";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
@@ -42,8 +43,10 @@ function NavigationGuard() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <NavigationGuard />
-      <NotificationListeners />
+      <FavoritesProvider>
+        <NavigationGuard />
+        <NotificationListeners />
+      </FavoritesProvider>
     </AuthProvider>
   );
 }
