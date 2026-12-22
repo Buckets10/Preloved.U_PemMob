@@ -7,7 +7,9 @@ import { fetchProducts } from "@/services/productService";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+
+type SortOption = "terbaru" | "termurah" | "termahal";
 
 export default function Index() {
   const router = useRouter();
@@ -18,6 +20,8 @@ export default function Index() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<Category | "Semua">("Semua");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("terbaru");
   const [filtered, setFiltered] = useState<Product[]>([]);
 
   // Ambil data dari API saat halaman pertama kali dibuka
@@ -33,14 +37,30 @@ export default function Index() {
     }, [])
   );
 
-  // Filter ulang kalau kategori atau data berubah
+  // Filter ulang kalau kategori, pencarian, atau urutan berubah
   useEffect(() => {
-    if (selectedCategory === "Semua") {
-      setFiltered(products);
-    } else {
-      setFiltered(products.filter((p) => p.category === selectedCategory));
+    const kata = searchQuery.trim().toLowerCase();
+    let hasil = selectedCategory === "Semua"
+      ? products
+      : products.filter((p) => p.category === selectedCategory);
+
+    if (kata !== "") {
+      hasil = hasil.filter(
+        (p) =>
+          p.title.toLowerCase().includes(kata) ||
+          p.seller.toLowerCase().includes(kata) ||
+          p.condition.toLowerCase().includes(kata)
+      );
     }
-  }, [selectedCategory, products]);
+
+    if (sortBy === "termurah") {
+      hasil = [...hasil].sort((a, b) => a.price - b.price);
+    } else if (sortBy === "termahal") {
+      hasil = [...hasil].sort((a, b) => b.price - a.price);
+    }
+
+    setFiltered(hasil);
+  }, [selectedCategory, searchQuery, sortBy, products]);
 
   const handleBuy = (item: Product) => {
     Alert.alert("Tertarik?", `${item.title} dijual oleh ${item.seller}`);
@@ -117,7 +137,7 @@ export default function Index() {
 
       <Text style={styles.sectionTitle}>Kategori</Text>
       <View style={styles.chipRow}>
-        {["Semua", ...categories].map((cat) => (
+        {(["Semua", ...categories] as const).map((cat) => (
           <Pressable
             key={cat}
             style={[styles.chip, selectedCategory === cat && styles.chipActive]}
@@ -125,6 +145,31 @@ export default function Index() {
           >
             <Text style={[styles.chipText, selectedCategory === cat && styles.chipTextActive]}>
               {cat}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.sectionTitle}>Cari</Text>
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Cari nama barang, penjual, atau kondisi..."
+        placeholderTextColor="#9CA3AF"
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        autoCapitalize="none"
+      />
+
+      <Text style={styles.sectionTitle}>Urutkan</Text>
+      <View style={styles.chipRow}>
+        {(["terbaru", "termurah", "termahal"] as const).map((opt) => (
+          <Pressable
+            key={opt}
+            style={[styles.chip, sortBy === opt && styles.chipActive]}
+            onPress={() => setSortBy(opt)}
+          >
+            <Text style={[styles.chipText, sortBy === opt && styles.chipTextActive]}>
+              {opt}
             </Text>
           </Pressable>
         ))}
@@ -158,6 +203,11 @@ export default function Index() {
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => renderProductCard(item)}
       ListHeaderComponent={header}
+      ListEmptyComponent={
+        <Text style={styles.emptyText}>
+          Tidak ada barang yang cocok. Coba ubah kata kunci atau kategori.
+        </Text>
+      }
     />
   );
 }

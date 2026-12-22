@@ -22,4 +22,6 @@ export const styles = StyleSheet.create({
   chipText: { color: "#7e11a9", fontSize: 13 },
   chipTextActive: { color: "white" },
   input: { backgroundColor: "white", borderRadius: 10, padding: 10, borderWidth: 1, borderColor: "#D1D5DB" },
+  searchInput: { backgroundColor: "white", borderRadius: 10, padding: 10, borderWidth: 1, borderColor: "#D1D5DB", marginBottom: 8, fontSize: 14 },
+  emptyText: { textAlign: "center", color: "#6B7280", marginTop: 24, fontSize: 14 },
 });
